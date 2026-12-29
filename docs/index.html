@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CloudGuard AI</title><link rel="stylesheet" href="assets/style.css"><script defer src="assets/reports.js"></script><script defer src="assets/app.js"></script></head>
+<body data-mode="demo">
+<header><div class="brand"><span class="mark">CG</span><div><h1>CloudGuard AI</h1><p>Infrastructure security</p></div></div><div class="private"><span class="dot"></span> Read-only public demo</div></header>
+<main>
+<section class="top"><div><h2>Security reports</h2><p>Explore the actual findings from three recorded Trivy scans.</p></div><a class="upload" href="https://github.com/varunkhambayate/CloudGuard-AI">View source on GitHub ↗</a></section>
+<p class="demo-note">Public preview · Scan snapshots from 28 December 2026. Filter findings and open their details. No live scans, uploads, AI requests or private workspace access.</p><p id="message" role="status" aria-live="polite"></p>
+<div class="layout"><aside class="card"><h3>Scan history</h3><div id="history"></div></aside>
+<div id="workspace">
+<div id="empty" class="card empty"><h3>Loading public scan snapshots</h3><p>Select a report in the scan history. These are historical scanner results, not current security guarantees.</p></div>
+<section id="report" hidden>
+<div class="card report-head"><div><h3 id="target"></h3><p id="metadata"></p></div><span id="decision" class="status"></span></div>
+<div class="metrics" id="metrics"></div>
+<div class="card"><h3>Findings</h3><div class="filters"><label>Severity <select id="severity"><option value="">All severities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option><option>UNKNOWN</option></select></label><label>Search <input id="search" placeholder="Check ID, file or package"></label></div><p id="count"></p><div class="table-wrap"><table><thead><tr><th>Severity</th><th>Finding</th><th>Location</th></tr></thead><tbody id="findings"></tbody></table></div><div class="pager"><button id="previous">Previous</button><span id="page"></span><button id="next">Next</button></div></div>
+<div class="card" id="detail" hidden><h3 id="detail-title"></h3><p id="detail-location"></p><h4>Scanner evidence</h4><p id="description"></p><h4>Remediation</h4><p id="resolution"></p><h4>AI explanation <span class="advisory">Advisory only</span></h4><p id="ai"></p><pre id="ai-command"></pre></div>
+<p class="foot">Recorded evidence, not signed attestations or live security status. Clone the repository to run new scans and local AI. A passing scan is not proof of security.</p>
+</section>
+</div></div><section class="card evidence-links"><h3>Reproduce the scans</h3><p>Download the original saved JSON reports: <a href="evidence/opspilot-config.json">OpsPilot</a> · <a href="evidence/python-slim-image.json">Python base image</a> · <a href="evidence/cloudguard-config.json">CloudGuard</a>. See <a href="validation.md">scan verification and limitations</a> for coverage, date and provenance.</p></section></main></body></html>

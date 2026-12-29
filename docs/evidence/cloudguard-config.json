@@ -1,0 +1,1 @@
+{"schema":1,"id":"9556bc38-be61-421f-a501-b57303143651","created_at":"2026-12-28T22:38:36.891463+00:00","target":"CloudGuard-AI","mode":"config","scanner":"Version: 0.77.0","duration_seconds":1.09,"git":{"commit":null,"dirty":null},"image_id":"","image_digests":[],"coverage":126,"exceptions":0,"threshold":"HIGH","decision":"PASS","findings":[],"explanations":{}}

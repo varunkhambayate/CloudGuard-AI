@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CloudGuard AI</title><link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/app.js"></script></head>
+<body>
+<header><div class="brand"><span class="mark">CG</span><div><h1>CloudGuard AI</h1><p>Infrastructure security</p></div></div><div class="private"><span class="dot"></span> Private workspace</div></header>
+<main>
+<section class="top"><div><h2>Security reports</h2><p>Inspect real Trivy findings and enforce deployment policies.</p></div><label class="upload">Import scan report<input type="file" id="file" accept=".json,application/json"></label></section>
+<p id="message" role="status" aria-live="polite"></p>
+<div class="layout"><aside class="card"><h3>Scan history</h3><div id="history"></div></aside>
+<div id="workspace">
+<div id="empty" class="card empty"><h3>No scan selected</h3><p>Scan a repository or image with the CloudGuard CLI, then import the resulting JSON.</p><pre>python3 -m cloudguard config /path/to/repository -o report.json</pre></div>
+<section id="report" hidden>
+<div class="card report-head"><div><h3 id="target"></h3><p id="metadata"></p></div><span id="decision" class="status"></span></div>
+<div class="metrics" id="metrics"></div>
+<div class="card"><h3>Findings</h3><div class="filters"><label>Severity <select id="severity"><option value="">All severities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option><option>UNKNOWN</option></select></label><label>Search <input id="search" placeholder="Check ID, file or package"></label></div><p id="count"></p><div class="table-wrap"><table><thead><tr><th>Severity</th><th>Finding</th><th>Location</th></tr></thead><tbody id="findings"></tbody></table></div><div class="pager"><button id="previous">Previous</button><span id="page"></span><button id="next">Next</button></div></div>
+<div class="card" id="detail" hidden><h3 id="detail-title"></h3><p id="detail-location"></p><h4>Scanner evidence</h4><p id="description"></p><h4>Remediation</h4><p id="resolution"></p><h4>AI explanation <span class="advisory">Advisory only</span></h4><p id="ai"></p><pre id="ai-command"></pre></div>
+<p class="foot">Reports are operator-imported, not signed attestations. A passing scan is not proof of security. AI advice does not affect the gate.</p>
+</section>
+</div></div></main></body></html>
