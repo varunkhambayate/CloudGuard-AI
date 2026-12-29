@@ -223,16 +223,18 @@ On macOS, Shift+Command+5 opens screen recording; keep the token and any
 private reports off screen. Do not expose port 8090 publicly.
 
 ## 8. Verification and limitations
-See [docs/validation.md](docs/validation.md) for real scans verified during development.
+See [docs/validation.md](docs/validation.md) for real scans verified during development,
+and [container security remediation](docs/container-security.md) for the candidate
+base-image hardening and evidence.
 The bundled reports under `reports/verified/` come from actual scans; they are not
 preloaded by the private dashboard, mocked, or tracked by Git. The three reviewed
 public copies in `docs/evidence/` are tracked for the portfolio preview. Scan again
 on your machine for current evidence.
 
 This is a functional **single-operator development environment**, not a production
-multi-tenant SaaS or compliance certification. The backend image was not built here;
-the pinned base image itself showed vulnerabilities, so the real image gate may
-correctly remain blocked. Review patched base/dependency updates before release.
+multi-tenant SaaS or compliance certification. The CI image scan blocked the original Debian-based image. A patched Alpine
+base is the remediation candidate; the new images must pass the unchanged HIGH
+security gate and the real build/integration checks before release.
 The dashboard authenticates with a locally generated token and only permits loopback
 hostnames. Kubernetes access is through authorized port-forward, not Internet-facing
 HTTP; NetworkPolicy enforcement depends on the CNI. For shared production use add

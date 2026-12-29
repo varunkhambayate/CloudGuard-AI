@@ -42,6 +42,23 @@ jobs:
       - name: Scan actual built image
         if: always() && !cancelled()
         run: python -m cloudguard image cloudguard-ai:1.0.1 --image-source docker -o "$RUNNER_TEMP/cloudguard-image.json"
+      - name: Build actual live demo image
+        if: always() && !cancelled()
+        run: docker build -f live-demo/Dockerfile -t cloudguard-live-ci .
+      - name: Scan actual live demo image
+        if: always() && !cancelled()
+        run: python -m cloudguard image cloudguard-live-ci --image-source docker -o "$RUNNER_TEMP/cloudguard-live-image.json"
+      - name: Retain scan evidence (including blocked reports)
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cloudguard-security-reports
+          path: |
+            ${{ runner.temp }}/cloudguard-config.json
+            ${{ runner.temp }}/cloudguard-image.json
+            ${{ runner.temp }}/cloudguard-live-image.json
+          if-no-files-found: warn
+          retention-days: 7
   kubernetes:
     runs-on: ubuntu-latest
     timeout-minutes: 20

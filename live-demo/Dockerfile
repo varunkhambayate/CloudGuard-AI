@@ -11,11 +11,11 @@ RUN set -eux; case "$TARGETARCH" in \
     tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy; \
     /usr/local/bin/trivy --version
 
-FROM python:3.12-slim
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends libseccomp2 && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache && apk add --no-cache libseccomp
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && groupadd -g 10001 cloudguard && useradd -u 10001 -g 10001 -M cloudguard
+RUN pip install --no-cache-dir -r requirements.txt && addgroup -g 10001 cloudguard && adduser -D -H -u 10001 -G cloudguard cloudguard
 COPY --from=scanner /usr/local/bin/trivy /usr/local/bin/trivy
 COPY cloudguard ./cloudguard
 COPY live-demo ./live_demo
