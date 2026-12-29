@@ -5,11 +5,20 @@ it does not implement a replacement security scanner or fabricate scan results.
 
 ## Live public demo (dynamic backend)
 
+**[Open the live CloudGuard AI scanner](https://cloudguard-live-demo.onrender.com)**
+
+Choose one of the reviewed repository snapshots or enter a small public GitHub URL,
+run actual Trivy Dockerfile/Kubernetes configuration checks, inspect the pinned commit
+and security decision, and request a Cloudflare Workers AI explanation. The public
+service is rate limited, can cold-start on the free hosting plan, and is not an
+unrestricted repository or production compliance scanner. The complete private CLI
+also supports local image scans and additional IaC types.
+
 The separate [live demo service](live-demo/README.md) runs genuine Trivy scans
 on approved repository snapshots or small custom public GitHub repositories,
 resolving their latest default-branch commit and discovering Dockerfiles and plain
 Kubernetes manifests. It also supports on-demand model explanations. It is designed to deploy as a free Render web service using
-the included `render.yaml` and Cloudflare Workers AI's free allowance; no personal
+the included `render.yaml` (auto-deploy after CI checks pass) and Cloudflare Workers AI's free allowance; no personal
 Mac, private Kubernetes workspace or database is exposed to visitors. See the
 deployment instructions to configure the two server-side AI settings. The
 original GitHub Pages report viewer remains a read-only historical preview.

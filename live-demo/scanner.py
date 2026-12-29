@@ -127,7 +127,7 @@ def run_scan(repo_id, custom_repo=None):
                 raise PublicError("The scan exceeded the public report size limit.")
             return {"report": report, "source": {"repository": meta["repository"],
                     "commit": meta["commit"], "files": evidence,
-                    "check_bundle": "Trivy 0.77.0 embedded configuration checks",
+                    "check_bundle": "Trivy 0.77.0 embedded configuration checks · " + os.environ.get("CLOUDGUARD_TRIVY_BUILD", "Pinned local scanner"),
                     "scope": ("Discovered Dockerfiles and plain Kubernetes YAML only; pinned default-branch commit; no Terraform, Helm, image or dependency scan" if custom_repo is not None else "Approved Dockerfile and Kubernetes YAML only; no live cluster or image scan"),
                     "candidate_count": meta.get("candidate_count", len(evidence)),
                     "terraform_files_excluded": meta.get("terraform_files_excluded", 0)}}

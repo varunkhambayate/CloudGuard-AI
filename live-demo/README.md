@@ -4,7 +4,7 @@ This is a **real dynamic web service**, separate from the existing private Kuber
 dashboard and the static GitHub Pages snapshot. On every accepted scan request the
 server downloads the selected source at an immutable Git commit, computes file hashes,
 starts a real Trivy 0.77.0 subprocess using the embedded configuration checks, and
-normalizes its output with CloudGuard's deterministic security gate. No results are preloaded.
+normalizes its output with CloudGuard's deterministic security gate. No results are preloaded. The cloud image uses a source rebuild of the Trivy v0.77.0 release with patched Go and module versions (see [container security](../docs/container-security.md)); local installations may use the official pinned version.
 
 Visitors can choose a reviewed snapshot (OpsPilot or CloudGuard AI), or choose
 **Custom public GitHub repository** and enter `https://github.com/owner/project`.

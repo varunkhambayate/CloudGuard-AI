@@ -3,6 +3,7 @@ services:
     name: cloudguard-live-demo
     runtime: docker
     plan: free
+    autoDeployTrigger: checksPass
     region: frankfurt
     dockerfilePath: ./live-demo/Dockerfile
     dockerContext: .
