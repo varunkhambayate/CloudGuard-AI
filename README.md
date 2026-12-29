@@ -3,6 +3,16 @@
 repositories and built container images before release. CloudGuard runs Trivy;
 it does not implement a replacement security scanner or fabricate scan results.
 
+## Live public demo (dynamic backend)
+
+The separate [live demo service](live-demo/README.md) runs genuine Trivy scans
+on approved public repository files at pinned commits and supports on-demand
+model explanations. It is designed to deploy as a free Render web service using
+the included `render.yaml` and Cloudflare Workers AI's free allowance; no personal
+Mac, private Kubernetes workspace or database is exposed to visitors. See the
+deployment instructions to configure the two server-side AI settings. The
+original GitHub Pages report viewer remains a read-only historical preview.
+
 ## Public project preview
 
 The repository includes an interactive read-only dashboard in

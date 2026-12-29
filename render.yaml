@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: cloudguard-live-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./live-demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_AI_TOKEN
+        sync: false
