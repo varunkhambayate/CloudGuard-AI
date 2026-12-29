@@ -7,7 +7,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -20,7 +20,7 @@ jobs:
       - run: docker build -t cloudguard-ai:1.0.1 .
   security:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -38,6 +38,32 @@ jobs:
       - name: Scan actual built image
         if: always() && !cancelled()
         run: python -m cloudguard image cloudguard-ai:1.0.1 --image-source docker -o "$RUNNER_TEMP/cloudguard-image.json"
+      - name: Build actual live demo image
+        if: always() && !cancelled()
+        run: docker build -f live-demo/Dockerfile -t cloudguard-live-ci .
+      - name: Verify rebuilt scanner offline against Kubernetes manifests
+        if: always() && !cancelled()
+        run: |
+          set -o pipefail
+          docker run --rm --network none --entrypoint python cloudguard-live-ci /app/live_demo/sandbox.py /usr/local/bin/trivy --version
+          docker run --rm --network none -v "$PWD/k8s:/checks:ro" --entrypoint python cloudguard-live-ci \
+            /app/live_demo/sandbox.py /usr/local/bin/trivy config --cache-dir /tmp/trivy-smoke --skip-check-update \
+            --include-non-failures --format json --skip-version-check --disable-telemetry --misconfig-scanners kubernetes /checks | \
+            python -c 'import json,sys; report=json.load(sys.stdin); assert report["SchemaVersion"]==2 and any(r.get("Misconfigurations") for r in report.get("Results",[])); print("Offline configuration checks verified")'
+      - name: Scan actual live demo image
+        if: always() && !cancelled()
+        run: python -m cloudguard image cloudguard-live-ci --image-source docker -o "$RUNNER_TEMP/cloudguard-live-image.json"
+      - name: Retain scan evidence (including blocked reports)
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cloudguard-security-reports
+          path: |
+            ${{ runner.temp }}/cloudguard-config.json
+            ${{ runner.temp }}/cloudguard-image.json
+            ${{ runner.temp }}/cloudguard-live-image.json
+          if-no-files-found: warn
+          retention-days: 7
   kubernetes:
     runs-on: ubuntu-latest
     timeout-minutes: 20

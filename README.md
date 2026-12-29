@@ -3,6 +3,26 @@
 repositories and built container images before release. CloudGuard runs Trivy;
 it does not implement a replacement security scanner or fabricate scan results.
 
+## Live public demo (dynamic backend)
+
+**[Open the live CloudGuard AI scanner](https://cloudguard-live-demo.onrender.com)**
+
+Choose one of the reviewed repository snapshots or enter a small public GitHub URL,
+run actual Trivy Dockerfile/Kubernetes configuration checks, inspect the pinned commit
+and security decision, and request a Cloudflare Workers AI explanation. The public
+service is rate limited, can cold-start on the free hosting plan, and is not an
+unrestricted repository or production compliance scanner. The complete private CLI
+also supports local image scans and additional IaC types.
+
+The separate [live demo service](live-demo/README.md) runs genuine Trivy scans
+on approved repository snapshots or small custom public GitHub repositories,
+resolving their latest default-branch commit and discovering Dockerfiles and plain
+Kubernetes manifests. It also supports on-demand model explanations. It is designed to deploy as a free Render web service using
+the included `render.yaml` (auto-deploy after CI checks pass) and Cloudflare Workers AI's free allowance; no personal
+Mac, private Kubernetes workspace or database is exposed to visitors. See the
+deployment instructions to configure the two server-side AI settings. The
+original GitHub Pages report viewer remains a read-only historical preview.
+
 ## Public project preview
 
 The repository includes an interactive read-only dashboard in
@@ -206,22 +226,24 @@ node tests/test_public_demo.cjs
 Only replace `docs/evidence/` files with reviewed public evidence. Never
 automatically copy reports from an arbitrary repository to the public site.
 
-For a live backend demonstration, clone the repository and follow sections
-1–4, or share your screen while showing a real scan and Kubernetes workload.
+For a live online backend demonstration, follow [the live service guide](live-demo/README.md).
+For the private local backend, clone this repository and follow sections 1–4.
 On macOS, Shift+Command+5 opens screen recording; keep the token and any
 private reports off screen. Do not expose port 8090 publicly.
 
 ## 8. Verification and limitations
-See [docs/validation.md](docs/validation.md) for real scans verified during development.
+See [docs/validation.md](docs/validation.md) for real scans verified during development,
+and [container security remediation](docs/container-security.md) for the candidate
+base-image hardening and evidence.
 The bundled reports under `reports/verified/` come from actual scans; they are not
 preloaded by the private dashboard, mocked, or tracked by Git. The three reviewed
 public copies in `docs/evidence/` are tracked for the portfolio preview. Scan again
 on your machine for current evidence.
 
 This is a functional **single-operator development environment**, not a production
-multi-tenant SaaS or compliance certification. The backend image was not built here;
-the pinned base image itself showed vulnerabilities, so the real image gate may
-correctly remain blocked. Review patched base/dependency updates before release.
+multi-tenant SaaS or compliance certification. The CI image scan blocked the original Debian-based image. A patched Alpine
+base is the remediation candidate; the new images must pass the unchanged HIGH
+security gate and the real build/integration checks before release.
 The dashboard authenticates with a locally generated token and only permits loopback
 hostnames. Kubernetes access is through authorized port-forward, not Internet-facing
 HTTP; NetworkPolicy enforcement depends on the CNI. For shared production use add

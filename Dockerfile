@@ -1,7 +1,8 @@
-FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
 WORKDIR /app
+RUN apk upgrade --no-cache
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && groupadd -g 10001 cloudguard && useradd -u 10001 -g 10001 -M cloudguard
+RUN pip install --no-cache-dir -r requirements.txt && addgroup -g 10001 cloudguard && adduser -D -H -u 10001 -G cloudguard cloudguard
 COPY cloudguard ./cloudguard
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CLOUDGUARD_DB=/data/reports.sqlite3
 USER 10001:10001
