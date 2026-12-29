@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from .scanner import APPROVED, PublicError, run_scan
+from .discovery import parse_repo_url
 from .ai import provider, explain
 
 WEB = Path(__file__).parent / "web"
@@ -47,9 +48,15 @@ class Demo:
                 break
             del self.jobs[old]
 
-    def start(self, repo):
-        if not isinstance(repo, str) or repo not in APPROVED:
-            return 400, {"error": "Select an approved public repository."}
+    def start(self, repo, repo_url=None):
+        custom_repo = None
+        if repo == "custom":
+            try:
+                custom_repo = parse_repo_url(repo_url)
+            except PublicError as e:
+                return 400, {"error": str(e)}
+        elif not isinstance(repo, str) or repo not in APPROVED or repo_url is not None:
+            return 400, {"error": "Select an approved repository or enter a public GitHub URL."}
         now = time.monotonic()
         with self.lock:
             if self.busy:
@@ -64,12 +71,12 @@ class Demo:
             job_id = uuid.uuid4().hex
             self.jobs[job_id] = {"id": job_id, "status": "running", "repo": repo,
                                  "started": now, "result": None, "ai": {}, "error": None}
-            self.pool.submit(self.run, job_id, repo)
+            self.pool.submit(self.run, job_id, repo, custom_repo)
         return 202, {"id": job_id, "status": "running"}
 
-    def run(self, job_id, repo):
+    def run(self, job_id, repo, custom_repo=None):
         try:
-            result = run_scan(repo)
+            result = run_scan(repo, custom_repo)
             updates = {"status": "done", "result": result}
         except PublicError as e:
             updates = {"status": "error", "error": str(e)}
@@ -190,7 +197,7 @@ def config():
     name, model = provider()
     return {"repositories": [{"id": k, **v} for k, v in APPROVED.items()],
             "ai": {"configured": bool(name), "provider": name, "model": model},
-            "threshold": "HIGH", "scan_limit": MAX_SCANS_DAY, "ai_limit": MAX_AI_DAY}
+            "custom_repositories": True, "threshold": "HIGH", "scan_limit": MAX_SCANS_DAY, "ai_limit": MAX_AI_DAY}
 
 
 @app.post("/api/scans")
@@ -199,7 +206,7 @@ async def start(request: Request):
         data = await body(request)
     except PublicError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
-    status, result = demo.start(data.get("repository"))
+    status, result = demo.start(data.get("repository"), data.get("repo_url"))
     return JSONResponse(result, status_code=status)
 
 

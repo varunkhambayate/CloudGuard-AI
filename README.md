@@ -6,8 +6,9 @@ it does not implement a replacement security scanner or fabricate scan results.
 ## Live public demo (dynamic backend)
 
 The separate [live demo service](live-demo/README.md) runs genuine Trivy scans
-on approved public repository files at pinned commits and supports on-demand
-model explanations. It is designed to deploy as a free Render web service using
+on approved repository snapshots or small custom public GitHub repositories,
+resolving their latest default-branch commit and discovering Dockerfiles and plain
+Kubernetes manifests. It also supports on-demand model explanations. It is designed to deploy as a free Render web service using
 the included `render.yaml` and Cloudflare Workers AI's free allowance; no personal
 Mac, private Kubernetes workspace or database is exposed to visitors. See the
 deployment instructions to configure the two server-side AI settings. The
@@ -216,8 +217,8 @@ node tests/test_public_demo.cjs
 Only replace `docs/evidence/` files with reviewed public evidence. Never
 automatically copy reports from an arbitrary repository to the public site.
 
-For a live backend demonstration, clone the repository and follow sections
-1–4, or share your screen while showing a real scan and Kubernetes workload.
+For a live online backend demonstration, follow [the live service guide](live-demo/README.md).
+For the private local backend, clone this repository and follow sections 1–4.
 On macOS, Shift+Command+5 opens screen recording; keep the token and any
 private reports off screen. Do not expose port 8090 publicly.
 

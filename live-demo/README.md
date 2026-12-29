@@ -2,18 +2,31 @@
 
 This is a **real dynamic web service**, separate from the existing private Kubernetes
 dashboard and the static GitHub Pages snapshot. On every accepted scan request the
-server downloads the selected approved repository's reviewed Dockerfile/Kubernetes
-YAML files at an immutable Git commit, computes file hashes, starts a real Trivy
-0.77.0 subprocess using the embedded configuration checks, and normalizes its output
-with CloudGuard's existing deterministic security gate. No results are preloaded.
+server downloads the selected source at an immutable Git commit, computes file hashes,
+starts a real Trivy 0.77.0 subprocess using the embedded configuration checks, and
+normalizes its output with CloudGuard's deterministic security gate. No results are preloaded.
 
-Visitors choose OpsPilot or CloudGuard AI, run a live scan, inspect source commit,
-file hashes, policy result, finding locations and authoritative scanner remediation,
-then optionally request a model-generated explanation of a finding. Reports are
-session-scoped and expire after one hour. No passwords, arbitrary inputs, Docker
-socket, shell, private repository access, cloud credentials, live cluster access or
-uploads are exposed. This public service scans configuration files only; image
-scanning and the persistent SQLite dashboard remain in the full private project.
+Visitors can choose a reviewed snapshot (OpsPilot or CloudGuard AI), or choose
+**Custom public GitHub repository** and enter `https://github.com/owner/project`.
+Custom mode resolves the latest default-branch commit, checks the public Git tree,
+chooses Dockerfiles and plain Kubernetes YAML, and verifies each fetched Git blob.
+It does not clone, build, install or execute repository code. The report lists each
+scanned file and commit. A PASS applies only to that scope, not the entire repository.
+
+Reports are session-scoped and expire after one hour. No private GitHub credentials,
+Docker socket, shell, private repository access, cloud credentials, live cluster access
+or uploads are exposed. Image scanning, Terraform and SQLite history remain part of the
+private project, not the custom online scanner. Helm templates and arbitrary YAML are
+not rendered. Custom scans with incomplete selected-file evidence fail without PASS.
+
+### Upgrade an existing Render deployment
+
+Push the custom repository update to the branch already connected to Render. The
+Docker build adds `libseccomp2` and the existing server-side environment variables
+remain configured; do not make a new service or token. If automatic deployment does
+not start, use the existing service's Manual Deploy → Deploy latest commit. Check
+that the service is Live, then select Custom public GitHub repository and try
+`https://github.com/docker/getting-started` (not originally on the preset list).
 
 ## 1. Hosted backend without additional spending
 
@@ -53,6 +66,7 @@ from Trivy. Errors or timeouts never generate a passing report.
 7. Click a finding and **Request AI explanation**. Verify that the scanner fix
    remains separate and the gate is BLOCK for the two known HIGH findings.
    Select CloudGuard AI for the known passing configuration snapshot.
+8. Check the custom URL option with a small external public repository.
 
 Alternatively create a new **Web Service** manually: repository CloudGuard-AI,
 branch feature/live-online-demo (or main after merge), runtime Docker, instance
@@ -74,15 +88,27 @@ python live-demo/run_local.py
 ```
 
 Open http://127.0.0.1:8091. Locally it uses the existing qwen2.5:0.5b Ollama model.
-The local demo deliberately binds only to localhost. Do not expose the original
+Custom scans on Linux require libseccomp; on macOS they require sandbox-exec. If the
+network restriction cannot be enabled the custom scan fails closed. The local demo
+deliberately binds only to localhost. Do not expose the original
 private dashboard or Mac credentials to the internet.
 
 ## 3. Security and cost boundaries
 
-- Repository names, immutable revisions and exact file paths are selected on
-  the server; request data cannot select a URL, shell command or model.
-- Read-only HTTPS fetch of small text files; no repository code is executed.
-  No archived source is extracted, and no credentials are inherited by Trivy.
+- Strict HTTPS github.com/owner/repository URLs only; server constructs all API
+  and raw URLs using fixed GitHub hosts. No redirects, branches, query strings,
+  credentials, uploads, private repositories or submodules. No user-defined scan
+  commands, model or check configuration.
+- Custom scope: at most 8,000 tree entries, 2 MiB metadata tree, 32 candidate
+  files, 12 supported files, 128 KiB per file, 512 KiB combined candidates,
+  75-second discovery budget, bounded Trivy execution. Non-plain YAML, hidden,
+  vendor and Helm template paths are excluded. Larger repositories may be rejected.
+- Read-only HTTPS fetch of small text files, verified against Git blob identity.
+  No archived source is extracted and no credentials are inherited by Trivy.
+  Custom Trivy runs disable network syscalls on Linux with seccomp, or use macOS
+  sandbox-exec to deny networking. This is a network restriction, not complete
+  hostile-code isolation; Terraform remote modules and Helm rendering are not enabled.
+  The unauthenticated GitHub API also imposes upstream rate limits.
 - One active scan/AI operation, 15-second scan cooldown, 16 scan starts and 24
   AI calls per rolling 24-hour process lifetime, maximum 3 explanations per
   report, bounded request/report/source sizes and subprocess timeouts.
@@ -102,7 +128,14 @@ Actual local API execution downloaded the approved OpsPilot commit
 b7c407dc86e9dc8686f15a47f27f4ae54f8a4956 and executed Trivy, producing 288
 check records, two HIGH KSV-0014 findings and BLOCK. The CloudGuard commit
 ac95d7395d7b021b627afd1e37a0066692e48e9c produced 126 records and PASS.
-Unapproved URL requests and cross-origin mutations were rejected. A request
+The upgraded custom URL path independently discovered and scanned both of those
+repositories with the same results. On `docker/getting-started` (not in the preset
+list), Trivy scanned the Dockerfile at commit
+2fc666a7bcdcf7b80624926413bdc2013849e728: 27 check records, 3 findings, BLOCK.
+Thirty automated checks passed, including URL restrictions, verified blob hashes,
+truncated tree/size rejection and a network sandbox probe. The public custom mode
+is not a whole-repository security audit or production authorization system.
+Invalid URLs and cross-origin mutations were rejected. A request
 for AI with no installed provider credentials returned an explicit unavailable
-error, not a simulated answer. Hosted Docker build, Render deployment and real
-Cloudflare inference require owner configuration and verification.
+error, not a simulated answer. The upgraded hosted Docker build, Render deployment and cloud model inference still
+need verification on the deployed service.

@@ -7,7 +7,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -18,6 +18,10 @@ jobs:
       - run: python scripts/build_public_demo.py --check
       - run: node tests/test_public_demo.cjs
       - run: docker build -t cloudguard-ai:1.0.1 .
+      - name: Build live demo and verify offline scanner startup
+        run: |
+          docker build -f live-demo/Dockerfile -t cloudguard-live-ci .
+          docker run --rm --entrypoint python cloudguard-live-ci /app/live_demo/sandbox.py /usr/local/bin/trivy --version
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 25

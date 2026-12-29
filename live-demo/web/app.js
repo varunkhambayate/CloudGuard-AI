@@ -10,28 +10,39 @@ async function api(path,body){
   return payload;
 }
 function repoInfo(){
+  const isCustom=$("repository").value==="custom";
+  $("custom-field").hidden=!isCustom;
+  $("repo-url").disabled=scanning||!isCustom;
   const repo=config.repositories.find(r=>r.id===$("repository").value);
-  $("repo-info").textContent=repo?repo.repository+" · pinned "+repo.commit.slice(0,12)+" · "+repo.files.length+" reviewed files":"";
+  $("repo-info").textContent=repo?repo.repository+" · pinned "+repo.commit.slice(0,12)+" · "+repo.files.length+" reviewed files":isCustom?"Default branch is resolved and pinned when the scan starts.":"";
 }
 async function initialize(){
   config=await api("/api/config");
   $("repository").replaceChildren();
   for(const r of config.repositories){const option=el("option",r.name+" — "+r.description);option.value=r.id;$("repository").append(option);}
+  if(config.custom_repositories){const option=el("option","Custom public GitHub repository");option.value="custom";$("repository").append(option);}
   $("repository").disabled=false;$("run").disabled=false;
   repoInfo();
   status(config.ai.configured?"Ready to run a fresh scan. AI: "+config.ai.provider+".":"Ready to scan. AI provider is not configured on this server.");
 }
 async function start(){
   if(scanning)return;
+  const payload={repository:$("repository").value};
+  if(payload.repository==="custom"){
+    const url=$("repo-url").value.trim();
+    if(!/^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+\/?$/.test(url)){status("Enter a public GitHub repository URL (https://github.com/owner/project).",true);$("repo-url").focus();return;}
+    payload.repo_url=url;
+  }
   scanning=true;
   const thisGeneration=++generation;
-  $("run").disabled=true;$("repository").disabled=true;$("detail").hidden=true;$("output").hidden=true;$("empty").hidden=true;
+  $("run").disabled=true;$("repository").disabled=true;$("repo-url").disabled=true;$("detail").hidden=true;$("output").hidden=true;$("empty").hidden=true;
   result=null;job=null;selected=null;
-  status("Fetching approved GitHub files and starting real Trivy checks…");
+  status("Resolving GitHub source and starting real Trivy checks…");
+  const started=Date.now();
   try{
-    const created=await api("/api/scans",{repository:$("repository").value});
+    const created=await api("/api/scans",payload);
     job=created.id;
-    for(let i=0;i<100;i++){
+    for(let i=0;i<180;i++){
       const data=await api("/api/scans/"+encodeURIComponent(job));
       if(thisGeneration!==generation)return;
       if(data.status==="done"){
@@ -41,12 +52,12 @@ async function start(){
         return;
       }
       if(data.status==="error")throw Error(data.error||"Scan did not complete.");
-      status("Scan running… "+(i*2)+"s elapsed. No results are fabricated while waiting.");
+      status("Scan running… "+Math.floor((Date.now()-started)/1000)+"s elapsed.");
       await new Promise(resolve=>setTimeout(resolve,2000));
     }
     throw Error("Scan did not complete before the browser timeout. Try again later.");
   }catch(e){status(e.message,true);$("empty").hidden=false;}
-  finally{if(thisGeneration===generation){scanning=false;$("run").disabled=false;$("repository").disabled=false;}}
+  finally{if(thisGeneration===generation){scanning=false;$("run").disabled=false;$("repository").disabled=false;repoInfo();}}
 }
 function display(){
   const r=result.report,source=result.source;
@@ -60,7 +71,7 @@ function display(){
   for(const [label,value] of [["Check records",r.coverage],["Total findings",r.findings.length],["Critical",r.findings.filter(f=>f.severity==="CRITICAL").length],["High",r.findings.filter(f=>f.severity==="HIGH").length]]){
     const card=el("div","","card metric");card.append(el("p",label),el("strong",String(value)));$("metrics").append(card);
   }
-  $("scope").textContent=source.scope+" · "+source.check_bundle;
+  $("scope").textContent=source.scope+" · "+source.check_bundle+(source.terraform_files_excluded?" · "+source.terraform_files_excluded+" Terraform files excluded":"");
   $("files").replaceChildren();for(const f of source.files)$("files").append(el("li",f.path+" · "+f.sha256.slice(0,12)+"…"));
   $("severity").value="";$("search").value="";
   renderFindings();
