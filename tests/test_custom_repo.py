@@ -1,6 +1,8 @@
 """Verify public discovery restrictions; actual scanner runs are tested independently."""
 import hashlib
 import importlib.util
+import io
+import os
 import pathlib
 import subprocess
 import sys
@@ -77,6 +79,31 @@ class DiscoveryTests(unittest.TestCase):
         self.tree["tree"][0]["size"]=d.MAX_FILE_BYTES+1
         with self.assertRaisesRegex(d.PublicError,"size limit"):
             self.discover()
+
+    def test_optional_auth_only_on_github_api(self):
+        token="github_pat_test_placeholder"
+        class FakeOpener:
+            def open(self, request, timeout):
+                requests.append(request)
+                return io.BytesIO(b"{}")
+        requests=[]
+        with patch.dict(os.environ,{"GITHUB_PUBLIC_READ_TOKEN":token}), patch.object(d.urllib.request,"build_opener",return_value=FakeOpener()):
+            d.github_get("https://api.github.com/repos/owner/project",100,time.monotonic()+10,"application/json")
+            d.github_get("https://raw.githubusercontent.com/owner/project/commit/Dockerfile",100,time.monotonic()+10,"text/plain")
+            with self.assertRaises(d.PublicError):
+                d.github_get("https://api.github.com.evil.test/repos/owner/project",100,time.monotonic()+10,"application/json")
+        self.assertEqual(requests[0].get_header("Authorization"),"Bearer "+token)
+        self.assertIsNone(requests[1].get_header("Authorization"))
+
+    def test_anonymous_github_api_still_supported(self):
+        requests=[]
+        class FakeOpener:
+            def open(self, request, timeout):
+                requests.append(request)
+                return io.BytesIO(b"{}")
+        with patch.dict(os.environ,{"GITHUB_PUBLIC_READ_TOKEN":""}), patch.object(d.urllib.request,"build_opener",return_value=FakeOpener()):
+            d.github_get("https://api.github.com/repos/owner/project",100,time.monotonic()+10,"application/json")
+        self.assertIsNone(requests[0].get_header("Authorization"))
 
     def test_api_custom_job(self):
         instance=server.Demo()

@@ -1,6 +1,7 @@
 """Discover a bounded snapshot of public GitHub infrastructure, without cloning code."""
 import hashlib
 import json
+import os
 from pathlib import PurePosixPath
 import re
 import time
@@ -72,13 +73,29 @@ def github_get(url, maximum, deadline, accept):
     timeout = min(15, deadline - time.monotonic())
     if timeout <= 0:
         raise PublicError("GitHub discovery timed out. Try a smaller repository.")
-    req = urllib.request.Request(url, headers={"User-Agent": "CloudGuard-Live-Demo/1.1", "Accept": accept})
+    # Only constructed GitHub HTTPS endpoints are supported. The optional credential
+    # is restricted to public read-only access by the owner and is never sent to raw
+    # source URLs, redirects, the scanner, the AI provider, or the browser.
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or parsed.netloc not in ("api.github.com", "raw.githubusercontent.com"):
+        raise PublicError("Unexpected GitHub endpoint.")
+    headers = {"User-Agent": "CloudGuard-Live-Demo/1.1", "Accept": accept}
+    token = os.environ.get("GITHUB_PUBLIC_READ_TOKEN", "").strip()
+    if parsed.netloc == "api.github.com" and token:
+        if not re.fullmatch(r"github_pat_[A-Za-z0-9_]+", token):
+            raise PublicError("GitHub authentication is misconfigured. Use a fine-grained public-read token.")
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as response:
             return read_limited(response, maximum)
     except urllib.error.HTTPError as e:
-        if e.code in (403, 429):
-            raise PublicError("GitHub's public API rate limit or access restriction was reached. Try later.") from None
+        if e.code == 401:
+            raise PublicError("GitHub authentication failed. The demo owner should check the read-only token.") from None
+        if e.code == 429 or (e.code == 403 and (e.headers.get("X-RateLimit-Remaining") == "0" or e.headers.get("Retry-After"))):
+            raise PublicError("GitHub's request limit was reached. Try later.") from None
+        if e.code == 403:
+            raise PublicError("GitHub denied access to public source metadata. Try another public repository or ask the demo owner to check configuration.") from None
         if e.code in (301, 302, 307, 308, 404, 409):
             raise PublicError("Repository or commit unavailable. Use a valid, non-empty public GitHub repository.") from None
         raise PublicError("GitHub could not return the requested source.") from None

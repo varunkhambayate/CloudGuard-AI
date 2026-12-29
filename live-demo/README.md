@@ -75,6 +75,20 @@ Free, region Frankfurt, root directory blank, Dockerfile path
 and both secret environment variables. Leave the start command at the Docker
 default. Render binds its supplied PORT (default 10000).
 
+### Optional: authenticate public GitHub metadata requests
+
+Anonymous REST API traffic is limited by the outbound IP address. If hosted custom
+scans hit that limit, create a fine-grained GitHub PAT with **Public repositories
+(read-only)** access, your own account as resource owner, a short expiration, and
+no additional permissions. Set `GITHUB_PUBLIC_READ_TOKEN` in the existing Render
+service's Environment settings. Never use your personal CLI login token, a token
+with private-repository access, or a token with write permissions. The server
+attaches this optional credential only to `api.github.com` HTTPS metadata requests;
+raw source file downloads remain anonymous. No redirects are followed and the
+public-repository check is still mandatory. The token must not be in Git or a
+client-side variable. Redeploy after setting it and rotate it before expiration.
+Additional upstream abuse restrictions can still apply.
+
 ## 2. Run locally on the Mac (no cloud AI token needed)
 
 From the repository root with Python 3.12, Trivy **0.77.0** and Ollama installed:
